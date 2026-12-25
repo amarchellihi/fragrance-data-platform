@@ -1,0 +1,17 @@
+[sqlfluff]
+templater = dbt
+dialect = duckdb
+max_line_length = 100
+exclude_rules = ambiguous.column_count, ambiguous.set_columns, structure.column_order, aliasing.unused, convention.not_equal, references.keywords, references.consistent, convention.casting_style, structure.subquery
+
+[sqlfluff:templater:dbt]
+project_dir = dbt
+profiles_dir = dbt
+
+[sqlfluff:indentation]
+template_blocks_indent = false
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower

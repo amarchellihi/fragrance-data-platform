@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fragrance-data-platform"
+version = "0.1.0"
+description = "ELT data platform on open fragrance-ingredient data (Snowflake / DuckDB, dbt, Dagster)"
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+license = { text = "MIT" }
+authors = [{ name = "Omar Chellihi" }]
+dependencies = [
+  "duckdb>=1.1",
+  "dbt-core>=1.8,<2",
+  "dbt-duckdb>=1.8",
+  "pyyaml>=6",
+  "sqlglot>=25",
+]
+
+[project.optional-dependencies]
+orchestration = ["dagster>=1.9", "dagster-dbt>=0.25", "dagster-webserver>=1.9"]
+snowflake = ["dbt-snowflake>=1.8", "snowflake-connector-python>=3.10"]
+dev = ["pytest>=8", "ruff>=0.6", "sqlfluff>=3.1", "sqlfluff-templater-dbt>=3.1"]
+
+[project.scripts]
+fdp = "fdp.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+fdp = ["*.yml"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not emulator'"
+markers = ["emulator: runs the Snowflake code path against the fakesnow emulator"]

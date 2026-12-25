@@ -1,0 +1,13 @@
+version: 2
+snapshots:
+  - name: snap_source_profiles
+    relation: ref('int_source_profiles')
+    description: >
+      History of what each source said about each ingredient (slowly changing dimension, type 2).
+      A new version is written only when the descriptors change, not at every load.
+    config:
+      schema: snapshots
+      unique_key: profile_key
+      strategy: check
+      check_cols: [descriptors]
+      hard_deletes: invalidate

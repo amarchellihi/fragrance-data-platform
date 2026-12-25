@@ -1,0 +1,54 @@
+version: 2
+
+models:
+  - name: int_odours_unioned
+    description: The seven sources in one table, same columns.
+  - name: int_cas_to_cid
+    description: Unambiguous CAS number to PubChem id pairs, learned from the sources that give both.
+    columns:
+      - name: cas
+        data_tests: [unique, not_null]
+  - name: int_ingredient_identity
+    description: Source rows with a stable ingredient key.
+    columns:
+      - name: ingredient_key
+        data_tests: [not_null]
+  - name: int_labels
+    description: One row per source line and descriptor.
+    columns:
+      - name: raw_label
+        data_tests:
+          - single_label:
+              config:
+                # A few labels contain a stray character. A new list format produces thousands.
+                warn_if: ">0"
+                error_if: ">50"
+      - name: descriptor
+        data_tests: [not_null]
+  - name: int_source_profiles
+    description: Descriptors of one ingredient according to one source.
+    columns:
+      - name: profile_key
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: labels_are_parsed_whatever_the_list_format
+    description: The three list formats met in the sources, and the "root detail root" pattern.
+    model: int_labels
+    given:
+      - input: ref('int_ingredient_identity')
+        format: sql
+        rows: |
+          select 'a' as ingredient_key, 's' as source_key, '1' as source_ref, 'r' as source_release,
+              cast('2026-01-01' as timestamp) as loaded_at, 'woody;pine' as labels
+          union all
+          select 'b', 's', '2', 'r', cast('2026-01-01' as timestamp), 'cherry maraschino cherry; jasmin'
+      - input: ref('descriptor_synonyms')
+        rows:
+          - {raw_label: jasmin, descriptor: jasmine}
+    expect:
+      rows:
+        - {ingredient_key: a, position: 1, descriptor: woody}
+        - {ingredient_key: a, position: 2, descriptor: pine}
+        - {ingredient_key: b, position: 1, descriptor: cherry}
+        - {ingredient_key: b, position: 2, descriptor: jasmine}

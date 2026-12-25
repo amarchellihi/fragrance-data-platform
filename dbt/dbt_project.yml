@@ -1,0 +1,36 @@
+name: fragrance_platform
+version: "1.0"
+profile: fragrance_platform
+config-version: 2
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+vars:
+  sources: [ifra, goodscents, leffingwell, flavornet, aromadb, sigma, arctander]
+
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  fragrance_platform:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  fragrance_platform:
+    +schema: reference
+
+snapshots:
+  fragrance_platform:
+    +schema: snapshots

@@ -1,0 +1,96 @@
+version: 2
+
+models:
+  - name: dim_ingredient
+    description: One row per ingredient, a molecule or a natural material.
+    config:
+      contract: {enforced: true}
+    columns:
+      - {name: ingredient_key, data_type: varchar, description: Stable key, data_tests: [unique, not_null]}
+      - {name: pubchem_cid, data_type: bigint, description: PubChem compound id}
+      - {name: cas_number, data_type: varchar, description: CAS registry number}
+      - {name: ingredient_name, data_type: varchar, description: Common name when known, data_tests: [not_null]}
+      - {name: iupac_name, data_type: varchar, description: IUPAC name}
+      - {name: smiles, data_type: varchar, description: Structure}
+      - {name: molecular_weight, data_type: double, description: g/mol}
+      - name: ingredient_type
+        data_type: varchar
+        description: molecule, or material when no structure is known
+        data_tests:
+          - accepted_values:
+              arguments: {values: [molecule, material]}
+      - {name: resolved_by_cas, data_type: boolean, description: PubChem id found through another source}
+
+  - name: dim_descriptor
+    description: One row per odour descriptor.
+    columns:
+      - name: descriptor_key
+        data_tests: [unique, not_null]
+      - name: family
+        description: Olfactory family, or unmapped.
+        data_tests: [not_null]
+
+  - name: dim_source
+    description: One row per source, with the release currently served.
+    columns:
+      - name: source_key
+        data_tests: [unique, not_null]
+
+  - name: fct_ingredient_odour
+    description: Fact table. One source says that one ingredient has one descriptor.
+    config:
+      contract: {enforced: true}
+    columns:
+      - {name: odour_key, data_type: varchar, description: Hash of the grain, data_tests: [unique, not_null]}
+      - name: source_key
+        data_type: varchar
+        description: Source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [ifra, goodscents, leffingwell, flavornet, aromadb, sigma, arctander]
+      - name: ingredient_key
+        data_type: varchar
+        description: Ingredient
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_ingredient'), field: ingredient_key}
+      - name: descriptor_key
+        data_type: varchar
+        description: Descriptor
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_descriptor'), field: descriptor_key}
+      - {name: best_position, data_type: integer, description: Rank of the descriptor in the source list}
+      - {name: source_release, data_type: varchar, description: Release of the source file}
+      - {name: source_loaded_at, data_type: timestamp, description: Load time of the batch}
+
+  - name: mart_ingredient_profile
+    description: One line per ingredient, for consumption.
+    columns:
+      - name: ingredient_key
+        data_tests: [unique, not_null]
+      - name: confidence
+        description: >
+          confirmed = at least two sources share a descriptor; sources disagree = several sources,
+          no descriptor in common; single source = nothing to compare with.
+        data_tests:
+          - accepted_values:
+              arguments: {values: [confirmed, sources disagree, single source]}
+
+  - name: mart_source_agreement
+    description: Overlap of descriptors between each pair of sources.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [source_a, source_b]}
+
+exposures:
+  - name: platform_health_report
+    type: dashboard
+    maturity: medium
+    description: Static page written by `fdp report`.
+    depends_on:
+      - ref('dim_source')
+      - ref('mart_ingredient_profile')
+      - ref('mart_source_agreement')
+    owner: {name: Omar Chellihi}

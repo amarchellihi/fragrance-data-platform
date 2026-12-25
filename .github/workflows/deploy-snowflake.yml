@@ -1,0 +1,41 @@
+# Manual deployment. Needs a `dev` or `prod` environment in the repository settings with the
+# secrets SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER and SNOWFLAKE_PRIVATE_KEY.
+name: Deploy to Snowflake
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      FDP_TARGET: snowflake
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_DATABASE: ${{ inputs.environment == 'prod' && 'FDP_PROD' || 'FDP_DEV' }}
+      SNOWFLAKE_PRIVATE_KEY_PATH: /tmp/snowflake_key.p8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -c constraints.txt -e ".[snowflake]"
+      - name: Write the key
+        env:
+          KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+        run: install -m 600 /dev/null "$SNOWFLAKE_PRIVATE_KEY_PATH" && printf '%s\n' "$KEY" > "$SNOWFLAKE_PRIVATE_KEY_PATH"
+      - run: fdp run
+      - run: fdp monitor
+      - if: always()
+        run: rm -f "$SNOWFLAKE_PRIVATE_KEY_PATH"

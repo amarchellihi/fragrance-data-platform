@@ -1,0 +1,24 @@
+version: 2
+seeds:
+  - name: descriptor_synonyms
+    description: >
+      Spelling variants mapped to one descriptor (camphoreous and camphoraceous, jasmin and jasmine).
+      Hand-written from the labels found in the sources. A label that is not listed is kept as is.
+    config:
+      column_types: {raw_label: varchar, descriptor: varchar}
+    columns:
+      - name: raw_label
+        data_tests: [unique, not_null]
+      - name: descriptor
+        data_tests: [not_null]
+  - name: descriptor_families
+    description: >
+      Olfactory family of the most frequent descriptors. This is a simplified grouping made for this
+      project, not an official classification.
+    config:
+      column_types: {descriptor: varchar, family: varchar}
+    columns:
+      - name: descriptor
+        data_tests: [unique, not_null]
+      - name: family
+        data_tests: [not_null]

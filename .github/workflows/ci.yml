@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -c constraints.txt -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+
+  # The real pipeline, on the real files: three releases replayed from the first one.
+  pipeline-duckdb:
+    runs-on: ubuntu-latest
+    needs: lint-and-test
+    env:
+      FDP_DUCKDB_PATH: ${{ github.workspace }}/data/fdp.duckdb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -c constraints.txt -e ".[dev]"
+      - run: fdp backfill
+      - run: fdp monitor
+      - run: sqlfluff lint dbt/models dbt/tests
+      - run: fdp report
+      # Each scenario must be noticed: `fdp monitor` returns an error when a serious incident is open.
+      - name: Broken files are caught, then the platform recovers
+        run: |
+          for scenario in truncated-file missing-column new-separator; do
+            fdp chaos "$scenario"
+            if fdp monitor; then echo "::error::$scenario was not detected"; exit 1; fi
+            fdp triage >> "$GITHUB_STEP_SUMMARY"
+            fdp run
+            fdp monitor
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: platform-health, path: reports/}
+
+  # Same code on the Snowflake dialect, without an account.
+  pipeline-snowflake-emulator:
+    runs-on: ubuntu-latest
+    needs: lint-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -c constraints.txt -e ".[snowflake]" fakesnow pytest
+      # fakesnow extends sqlglot classes, which the compiled build does not allow.
+      - run: pip uninstall -y sqlglotc
+      - run: pytest -m emulator
+
+  orchestration:
+    runs-on: ubuntu-latest
+    needs: lint-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -c constraints.txt -e ".[orchestration]"
+      - run: dagster job execute -m fdp.orchestration -j daily_refresh

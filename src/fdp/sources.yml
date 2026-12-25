@@ -1,0 +1,118 @@
+# Source registry: what we ingest, and the contract each file must respect.
+#
+# `required`  : the file is rejected if one of these columns is missing
+# `columns`   : the full set of known columns; any difference is logged as schema drift
+# `min_rows`  : absolute floor, on top of the relative volume check in load.py
+#
+# Files are pinned to a commit of the public archive, so a run is reproducible.
+
+base_url: https://raw.githubusercontent.com/pyrfume/pyrfume-data
+
+releases:
+  "2022-10": 771a608438f158164690ba3b6eb356997840e2ab
+  "2023-04": 6300fc75caa526f096135f11f865a5b3f85626b7
+  "2025-09": 8054ea98ed675005ec10e67359902f500e4911b0
+
+files:
+  ifra_behavior:
+    path: ifra_2019/behavior.csv
+    required: [Stimulus, Descriptor 1]
+    columns: [Stimulus, Descriptor 1, Descriptor 2, Descriptor 3]
+    min_rows: 500
+  ifra_stimuli:
+    path: ifra_2019/stimuli.csv
+    required: [Stimulus, CID]
+    columns: [Stimulus, CID]
+    min_rows: 500
+  ifra_molecules: &molecules
+    path: ifra_2019/molecules.csv
+    required: [CID, IsomericSMILES]
+    columns: [CID, MolecularWeight, IsomericSMILES, IUPACName, name]
+    min_rows: 500
+
+  goodscents_behavior:
+    path: goodscents/behavior.csv
+    required: [Stimulus, Descriptors]
+    columns: [Stimulus, Descriptors]
+    min_rows: 2000
+  goodscents_stimuli:
+    path: goodscents/stimuli.csv
+    required: [Stimulus, CID]
+    columns: [Stimulus, TGSC ID, CID, Concentration %, Solvent]
+    min_rows: 2000
+  goodscents_molecules:
+    <<: *molecules
+    path: goodscents/molecules.csv
+
+  leffingwell_behavior:
+    path: leffingwell/behavior_sparse.csv
+    required: [Stimulus, Labels]
+    columns: [Stimulus, Raw Labels, Labels]
+    min_rows: 2000
+  leffingwell_stimuli:
+    path: leffingwell/stimuli.csv
+    required: [Stimulus, CID, IsomericSMILES]
+    columns: [Stimulus, CID, MolecularWeight, IsomericSMILES, IUPACName, name, cas]
+    min_rows: 2000
+  leffingwell_molecules:
+    <<: *molecules
+    path: leffingwell/molecules.csv
+
+  flavornet_behavior:
+    path: flavornet/behavior.csv
+    required: [Stimulus, Descriptors]
+    columns: [Stimulus, Descriptors]
+    min_rows: 300
+  flavornet_stimuli:
+    path: flavornet/stimuli.csv
+    required: [Stimulus, CID]
+    columns: [Stimulus, CID]
+    min_rows: 300
+  flavornet_molecules:
+    <<: *molecules
+    path: flavornet/molecules.csv
+    min_rows: 300
+
+  aromadb_behavior:
+    path: aromadb/behavior.csv
+    required: [Stimulus, Filtered Descriptors]
+    columns: [Stimulus, Raw Descriptors, Filtered Descriptors, Modifiers]
+    min_rows: 300
+  aromadb_stimuli:
+    path: aromadb/stimuli.csv
+    required: [Stimulus, CID]
+    columns: [Stimulus, CID]
+    min_rows: 300
+  aromadb_molecules:
+    <<: *molecules
+    path: aromadb/molecules.csv
+    min_rows: 300
+
+  sigma_behavior:
+    path: sigma_2014/behavior_sparse.csv
+    required: [Stimulus, descriptors]
+    columns: [Stimulus, descriptors]
+    min_rows: 300
+  sigma_stimuli:
+    path: sigma_2014/stimuli.csv
+    required: [Stimulus, CAS]
+    columns: [Stimulus, CAS]
+    min_rows: 300
+  sigma_molecules:
+    <<: *molecules
+    path: sigma_2014/molecules.csv
+    min_rows: 300
+
+  arctander_behavior:
+    path: arctander_1960/behavior_1_sparse.csv
+    required: [Stimulus, Labels]
+    columns: [Stimulus, Labels]
+    min_rows: 1500
+  arctander_stimuli:
+    path: arctander_1960/stimuli.csv
+    required: [Stimulus, CAS, new_CID]
+    columns: [Stimulus, ChemicalName, CAS, new_CID]
+    min_rows: 1500
+  arctander_molecules:
+    <<: *molecules
+    path: arctander_1960/molecules.csv

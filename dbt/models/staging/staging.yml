@@ -1,0 +1,137 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Append-only landing of the source files, one semi-structured record per line.
+      Written by `fdp ingest`; nothing else writes here.
+    schema: raw
+    tables:
+      - name: ifra_behavior
+        description: IFRA Fragrance Ingredient Glossary, 2019 - odour descriptors.
+        config:
+          meta: {dagster: {asset_key: [raw, ifra_behavior]}}
+      - name: ifra_stimuli
+        description: IFRA Fragrance Ingredient Glossary, 2019 - identifiers.
+        config:
+          meta: {dagster: {asset_key: [raw, ifra_stimuli]}}
+      - name: ifra_molecules
+        description: IFRA Fragrance Ingredient Glossary, 2019 - chemical properties.
+        config:
+          meta: {dagster: {asset_key: [raw, ifra_molecules]}}
+      - name: goodscents_behavior
+        description: The Good Scents Company - odour descriptors.
+        config:
+          meta: {dagster: {asset_key: [raw, goodscents_behavior]}}
+      - name: goodscents_stimuli
+        description: The Good Scents Company - identifiers.
+        config:
+          meta: {dagster: {asset_key: [raw, goodscents_stimuli]}}
+      - name: goodscents_molecules
+        description: The Good Scents Company - chemical properties.
+        config:
+          meta: {dagster: {asset_key: [raw, goodscents_molecules]}}
+      - name: leffingwell_behavior
+        description: Leffingwell PMP database - odour descriptors.
+        config:
+          meta: {dagster: {asset_key: [raw, leffingwell_behavior]}}
+      - name: leffingwell_stimuli
+        description: Leffingwell PMP database - identifiers.
+        config:
+          meta: {dagster: {asset_key: [raw, leffingwell_stimuli]}}
+      - name: leffingwell_molecules
+        description: Leffingwell PMP database - chemical properties.
+        config:
+          meta: {dagster: {asset_key: [raw, leffingwell_molecules]}}
+      - name: flavornet_behavior
+        description: Flavornet (Acree and Arn) - odour descriptors.
+        config:
+          meta: {dagster: {asset_key: [raw, flavornet_behavior]}}
+      - name: flavornet_stimuli
+        description: Flavornet (Acree and Arn) - identifiers.
+        config:
+          meta: {dagster: {asset_key: [raw, flavornet_stimuli]}}
+      - name: flavornet_molecules
+        description: Flavornet (Acree and Arn) - chemical properties.
+        config:
+          meta: {dagster: {asset_key: [raw, flavornet_molecules]}}
+      - name: aromadb_behavior
+        description: AromaDb (CSIR-CIMAP) - odour descriptors.
+        config:
+          meta: {dagster: {asset_key: [raw, aromadb_behavior]}}
+      - name: aromadb_stimuli
+        description: AromaDb (CSIR-CIMAP) - identifiers.
+        config:
+          meta: {dagster: {asset_key: [raw, aromadb_stimuli]}}
+      - name: aromadb_molecules
+        description: AromaDb (CSIR-CIMAP) - chemical properties.
+        config:
+          meta: {dagster: {asset_key: [raw, aromadb_molecules]}}
+      - name: sigma_behavior
+        description: Sigma-Aldrich Flavors and Fragrances catalogue, 2014 - odour descriptors.
+        config:
+          meta: {dagster: {asset_key: [raw, sigma_behavior]}}
+      - name: sigma_stimuli
+        description: Sigma-Aldrich Flavors and Fragrances catalogue, 2014 - identifiers.
+        config:
+          meta: {dagster: {asset_key: [raw, sigma_stimuli]}}
+      - name: sigma_molecules
+        description: Sigma-Aldrich Flavors and Fragrances catalogue, 2014 - chemical properties.
+        config:
+          meta: {dagster: {asset_key: [raw, sigma_molecules]}}
+      - name: arctander_behavior
+        description: Arctander, 1960 - odour descriptors.
+        config:
+          meta: {dagster: {asset_key: [raw, arctander_behavior]}}
+      - name: arctander_stimuli
+        description: Arctander, 1960 - identifiers.
+        config:
+          meta: {dagster: {asset_key: [raw, arctander_stimuli]}}
+      - name: arctander_molecules
+        description: Arctander, 1960 - chemical properties.
+        config:
+          meta: {dagster: {asset_key: [raw, arctander_molecules]}}
+
+models:
+  - name: stg_ifra__odours
+    description: >
+      IFRA Fragrance Ingredient Glossary, 2019. One row per source line, common column names.
+      Not unique: the glossary lists some molecules under several names. Same in Sigma.
+    columns:
+      - name: source_ref
+        data_tests: [not_null]
+  - name: stg_goodscents__odours
+    description: The Good Scents Company. One row per source line, common column names.
+    columns:
+      - name: source_ref
+        data_tests: [not_null, unique]
+  - name: stg_leffingwell__odours
+    description: Leffingwell PMP database. One row per source line, common column names.
+    columns:
+      - name: source_ref
+        data_tests: [not_null, unique]
+  - name: stg_flavornet__odours
+    description: Flavornet (Acree and Arn). One row per source line, common column names.
+    columns:
+      - name: source_ref
+        data_tests: [not_null, unique]
+  - name: stg_aromadb__odours
+    description: AromaDb (CSIR-CIMAP). One row per source line, common column names.
+    columns:
+      - name: source_ref
+        data_tests: [not_null, unique]
+  - name: stg_sigma__odours
+    description: Sigma-Aldrich Flavors and Fragrances catalogue, 2014. One row per source line, common column names.
+    columns:
+      - name: source_ref
+        data_tests: [not_null]
+  - name: stg_arctander__odours
+    description: Arctander, 1960. One row per source line, common column names.
+    columns:
+      - name: source_ref
+        data_tests: [not_null, unique]
+  - name: stg_molecules
+    description: Chemical properties from the seven sources, stacked. A molecule can appear several times.
+    columns:
+      - name: cid
+        data_tests: [not_null]
