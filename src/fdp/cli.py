@@ -55,6 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     ):
         command = commands.add_parser(name, help=text)
         command.add_argument("--release", choices=releases, default=registry().latest)
+    commands.add_parser("fetch", help="download every release, without loading anything")
     commands.add_parser("backfill", help="replay every release, oldest first")
     command = commands.add_parser("transform", help="run dbt build")
     command.add_argument("--full-refresh", action="store_true")
@@ -72,6 +73,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if _run(args.release) else 1
     if args.command == "ingest":
         return 0 if _ingest(args.release) else 1
+    if args.command == "fetch":
+        for release in sorted(releases):
+            print(f"  release {release}: {len(extract(release))} files")
+        return 0
     if args.command == "backfill":
         return 0 if all([_run(release) for release in sorted(releases)]) else 1
     if args.command == "transform":

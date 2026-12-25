@@ -14,7 +14,7 @@ def landing_path(release: str, table: str) -> Path:
     return settings().landing_dir / release / f"{table}.csv"
 
 
-def _download(url: str, attempts: int = 4) -> bytes:
+def _download(url: str, attempts: int = 7) -> bytes:
     for attempt in range(1, attempts + 1):
         try:
             with urllib.request.urlopen(url, timeout=30) as response:
@@ -26,7 +26,7 @@ def _download(url: str, attempts: int = 4) -> bytes:
         except (urllib.error.URLError, TimeoutError) as error:
             last = error
         if attempt < attempts:
-            time.sleep(2**attempt)
+            time.sleep(min(2**attempt, 30))
     raise RuntimeError(f"giving up on {url} after {attempts} attempts") from last
 
 
